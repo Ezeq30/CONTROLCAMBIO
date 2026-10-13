@@ -13,6 +13,7 @@ from controlcomparador.parsers.pdf import (
 
 FIXTURE_8250 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8250.pdf"
 FIXTURE_8269 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8269.pdf"
+FIXTURE_SABADO_17 = Path(__file__).parent / "fixtures" / "programa_oficial_si_sabado_17.pdf"
 
 
 def _grilla(n: int) -> list[str]:
@@ -52,6 +53,30 @@ class TestCaballosPagina:
             "5a PREMIO BAMB CRAF 2022",
         ]
         assert _caballos_bloque_programa_oficial(lineas) == 15
+
+    def test_chaquetillas_cola_fuera_del_bloque_completa_con_grilla(self):
+        """pypdf deja '- 15 - s/a - 16 - ...' fuera del bloque (C15 del sábado 17/10)."""
+        lineas = [*_grilla(16), "SUPLENTES", _chaquetillas(list(range(1, 15)))]
+        assert _caballos_bloque_programa_oficial(lineas) == 16
+
+    def test_completar_con_grilla_no_suma_suplentes(self):
+        lineas = [
+            *_grilla(10),
+            "SUPLENTES",
+            "STUD S (AR) 1SI 11 SUPLENTE ONCE JOCKEY ENTRENADOR",
+            "STUD S (AR) 1SI 12 SUPLENTE DOCE JOCKEY ENTRENADOR",
+            _chaquetillas(list(range(1, 11))),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 10
+
+    def test_completar_con_grilla_frena_en_el_primer_hueco(self):
+        lineas = [
+            *_grilla(9),
+            "STUD Z (AR) 1SI 20 FALSO POSITIVO JOCKEY",
+            "SUPLENTES",
+            _chaquetillas(list(range(1, 9))),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 9
 
     def test_chaquetillas_gana_si_grilla_pierde_dorsales(self):
         """pypdf pega dorsales a otros tokens: la grilla no los ve, CHAQUETILLAS sí."""
@@ -124,4 +149,16 @@ class TestPdf8269:
             10: 5, 11: 7, 12: 6, 13: 14, 14: 8, 15: 8, 16: 9, 17: 13,
         }
         datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_8269))
+        assert {n: d["caballos"] for n, d in datos.items()} == esperado
+
+
+@pytest.mark.skipif(not FIXTURE_SABADO_17.exists(), reason="fixture PDF sábado 17 ausente")
+class TestPdfSabado17:
+    def test_mapa_caballos(self):
+        """Bug: C15=14 (cola de CHAQUETILLAS 15-16 al final de la página)."""
+        esperado = {
+            1: 9, 2: 8, 3: 8, 4: 10, 5: 6, 6: 10, 7: 8, 8: 7,
+            9: 11, 10: 8, 11: 8, 12: 8, 13: 8, 14: 10, 15: 16,
+        }
+        datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_SABADO_17))
         assert {n: d["caballos"] for n, d in datos.items()} == esperado

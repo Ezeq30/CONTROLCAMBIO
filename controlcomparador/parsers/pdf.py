@@ -253,7 +253,9 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
 
     Fuente principal: dorsales de CHAQUETILLAS (puede seguir en varias líneas).
     Los dorsales listados bajo SUPLENTES no cuentan, salvo que también estén
-    en la grilla de titulares. Sin CHAQUETILLAS se usa la grilla.
+    en la grilla de titulares. Sin CHAQUETILLAS se usa la grilla. Si
+    CHAQUETILLAS quedó cortada, se completa con los dorsales consecutivos de la
+    grilla que siguen a su máximo (sin suplentes).
     Devuelve el dorsal máximo de los titulares.
     """
     grilla: set[int] = set()
@@ -290,6 +292,13 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
     }
     if chaquetillas:
         titulares = {n for n in chaquetillas if n not in suplentes or n in grilla}
+        # pypdf a veces deja la cola de CHAQUETILLAS al final de la página, fuera
+        # del bloque ("- 15 - s/a - 16 - ..."). Se completa solo con dorsales
+        # consecutivos de la grilla para no sumar falsos positivos sueltos.
+        siguiente = max(titulares, default=0) + 1
+        while siguiente in grilla and siguiente not in suplentes:
+            titulares.add(siguiente)
+            siguiente += 1
     else:
         titulares = grilla
     return max(titulares) if titulares else None
