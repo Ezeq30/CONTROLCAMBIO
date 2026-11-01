@@ -15,6 +15,9 @@ from controlcomparador.config import (
     PATRON_ULTIMO_PASE,
     PATRON_FECHA,
     PATRON_FILA_PALERMO,
+    PATRON_ENCABEZADO_POZOS_PALERMO,
+    PATRON_FECHA_POZOS_PALERMO,
+    PATRON_FILA_POZOS_PALERMO,
     PATRON_APUESTAS_A,
     PATRON_CARRERA_OFICIAL,
     PATRON_CARRERA_TELA_REPORTE,
@@ -582,15 +585,63 @@ def _extraer_carreras_palermo(carreras_str: str) -> list[int]:
     return [int(n) for n in numeros]
 
 
+def _leer_palermo_pozos(paginas: list[str]) -> dict:
+    """PDF de pozos (formato nuevo): una página por reunión.
+
+    Solo lista las apuestas con pozo garantizado, con la carrera de inicio:
+    ``Pick Cuatro con POZO MAX 1a $ 2.000 $ 18.000.000``.
+    """
+    fechas: list[str] = []
+    apuestas_por_fecha: dict[str, dict[int, dict[str, Optional[float]]]] = {}
+    resumen_por_fecha: dict[str, dict[str, dict]] = {}
+
+    for texto in paginas:
+        m_fecha = PATRON_FECHA_POZOS_PALERMO.search(texto)
+        if not m_fecha:
+            continue
+        dia, mes, anio = (int(g) for g in m_fecha.groups())
+        fecha = f"{dia:02d}/{mes:02d}/{anio}"
+        if fecha not in fechas:
+            fechas.append(fecha)
+        por_carrera = apuestas_por_fecha.setdefault(fecha, {})
+        resumen = resumen_por_fecha.setdefault(fecha, {})
+
+        for linea in texto.split("\n"):
+            m = PATRON_FILA_POZOS_PALERMO.match(linea.strip())
+            if not m:
+                continue
+            nombre = re.sub(r"\s+con\s+POZO\s+MAX\b", "", m.group("nombre"), flags=re.IGNORECASE)
+            codigo = _mapear_nombre_apuesta_palermo(nombre)
+            valor = parsear_monto_str(m.group("base"))
+            if not codigo or valor is None:
+                continue
+            carrera = int(m.group("carrera"))
+            por_carrera.setdefault(carrera, {})[codigo] = valor
+            info = resumen.setdefault(codigo, {"conteo_lineas": 0, "valor": valor, "carreras": set()})
+            info["conteo_lineas"] += 1
+            info["valor"] = valor
+            info["carreras"].add(carrera)
+
+    return {
+        "fechas": fechas,
+        "apuestas_por_fecha": apuestas_por_fecha,
+        "resumen_por_fecha": resumen_por_fecha,
+        "formato": "pozos",
+    }
+
+
 def leer_palermo_desde_pdf(ruta_pdf: str | Path) -> dict:
     import pypdf
     reader = pypdf.PdfReader(ruta_pdf)
+    paginas = [page.extract_text() or "" for page in reader.pages]
+    if any(PATRON_ENCABEZADO_POZOS_PALERMO.search(t) for t in paginas):
+        return _leer_palermo_pozos(paginas)
+
     fechas_encontradas: list[str] = []
     apuestas_por_fecha: dict[str, dict[int, dict[str, Optional[float]]]] = {}
     resumen_por_fecha: dict[str, dict[str, dict]] = {}
 
-    for num_pagina in range(len(reader.pages)):
-        texto = reader.pages[num_pagina].extract_text() or ""
+    for texto in paginas:
         fecha_actual: Optional[str] = None
         for linea in texto.split("\n"):
             linea_stripped = linea.strip()

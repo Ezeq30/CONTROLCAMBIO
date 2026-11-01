@@ -61,6 +61,10 @@ def comparar_palermo(
                 if codigo not in apuestas_pdf[carrera]:
                     apuestas_pdf[carrera][codigo] = valor
 
+    # El PDF de pozos solo lista las apuestas con pozo garantizado: lo que no
+    # figura ahí no es error (la presencia la controla el Programa Oficial).
+    solo_listadas = datos_pdf.get("formato") == "pozos"
+
     diferencias: list[str] = []
     todas_las_carreras = set(apuestas_pdf.keys()) | set(datos_reporte.keys())
 
@@ -68,7 +72,8 @@ def comparar_palermo(
         tiene_pdf = num_carrera in apuestas_pdf
         tiene_reporte = num_carrera in datos_reporte
         if not tiene_pdf:
-            diferencias.append(f"Carrera {num_carrera}: presente en reporte pero sin apuestas en PDF de Palermo")
+            if not solo_listadas:
+                diferencias.append(f"Carrera {num_carrera}: presente en reporte pero sin apuestas en PDF de Palermo")
             continue
         if not tiene_reporte:
             diferencias.append(f"Carrera {num_carrera}: presente en PDF de Palermo pero no en reporte")
@@ -79,7 +84,7 @@ def comparar_palermo(
         codigos_pdf = set(apuestas_carrera_pdf.keys())
         codigos_rep = set(apuestas_carrera_rep.keys())
         solo_en_pdf = codigos_pdf - codigos_rep
-        solo_en_reporte = codigos_rep - codigos_pdf
+        solo_en_reporte = set() if solo_listadas else codigos_rep - codigos_pdf
 
         if solo_en_pdf:
             diferencias.append(

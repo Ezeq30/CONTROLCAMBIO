@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Optional
 
 from controlcomparador.config import (
+    PATRON_ENCABEZADO_POZOS_PALERMO,
     PATRON_FILA_PALERMO,
     PATRON_APUESTAS_A,
     PATRON_PROGRAMA_OFICIAL_REPORTE,
@@ -27,13 +28,20 @@ def _clasificar_pdf(ruta: Path) -> Optional[str]:
     tiene_fila_palermo = bool(PATRON_FILA_PALERMO.search(texto))
     tiene_apuestas_a = bool(PATRON_APUESTAS_A.search(texto))
     tiene_programa_oficial = bool(PATRON_PROGRAMA_OFICIAL_REPORTE.search(texto))
+    tiene_pozos_palermo = bool(PATRON_ENCABEZADO_POZOS_PALERMO.search(texto))
 
-    if tiene_programa_oficial:
-        return "san_isidro"
-    if tiene_fila_palermo:
+    if tiene_pozos_palermo:
         return "palermo_bases"
+    # PATRON_FILA_PALERMO es genérico (matchea texto de programas de San Isidro):
+    # solo vale para PDFs que no son programa oficial.
+    if tiene_fila_palermo and not tiene_programa_oficial:
+        return "palermo_bases"
+    # El Programa Oficial de Palermo también dice "PROGRAMA OFICIAL": "APUESTAS A ..."
+    # solo aparece en Palermo, así que se revisa antes que San Isidro.
     if tiene_apuestas_a:
         return "palermo_oficial"
+    if tiene_programa_oficial:
+        return "san_isidro"
     return "pdf_desconocido"
 
 

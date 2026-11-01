@@ -90,7 +90,7 @@ pyinstaller ControlComparador.spec
 - `PATRON_CARRERA_TELA_REPORTE` — headers `1a PREMIO` / `8a CLÁSICO` del formato nuevo
 
 #### detector.py
-- `_clasificar_pdf(ruta)` — `PROGRAMA OFICIAL` → `"san_isidro"` (los formatos viejos quedan como `pdf_desconocido`)
+- `_clasificar_pdf(ruta)` — orden: encabezado de pozos (`APUESTA CARRERA BASE POZO`) → `"palermo_bases"`; filas viejas con paréntesis (`PATRON_FILA_PALERMO`) → `"palermo_bases"` solo si el PDF **no** dice `PROGRAMA OFICIAL` (el patrón es genérico y matchea programas de San Isidro, ej. 8250); `APUESTAS A ...` → `"palermo_oficial"`; `PROGRAMA OFICIAL` → `"san_isidro"`. El Programa Oficial de Palermo también dice `PROGRAMA OFICIAL`, por eso `APUESTAS A` va antes (antes de v2.0.69 el auto-detect lo mandaba al comparador de San Isidro).
 
 #### agent.py
 - `comparar_san_isidro()` — retorna `tipo_pdf` vía `tipo_tela_oficial()` (`PROGRAMA OFICIAL`)
@@ -127,6 +127,8 @@ pyinstaller ControlComparador.spec
 - **Bases EXA/TRI un valor:** en BASES POR APUESTA, si EXA o TRI tienen un solo monto en la reunión, Carreras muestra el rango y ` (all)` (ej. `1-3,5-12 (all)`). No reemplaza el rango por ALL.
 - **San Isidro:** GAN, SEG, TER solo se comparan en existencia, no en valor
 - **Palermo:** Si EXA/TRI aparece UNA sola vez en el PDF, se expande a todas las carreras (regla "ALL si única línea")
+- **Palermo — PDF de pozos (formato nuevo):** una página por reunión (`REUNIÓN N° 94 - 02/11/ 2026`), filas `Pick Cuatro con POZO MAX 1a $ 2.000 $ 18.000.000` (carrera de inicio + base). `leer_palermo_desde_pdf` devuelve `formato: "pozos"` y `_resolver_fecha_palermo` elige la página por la fecha del reporte. Solo lista apuestas con pozo garantizado: lo listado se valida (falta en reporte o base distinta = error); lo que el pozo no lista **no** es error (Bases `-`, la presencia la controla el Programa Oficial). En la vista con posting, la tabla derecha compara Posting vs Reporte (sin fuente).
+- **Palermo no compara caballos ni GAN/SEG/TER** (`MAPEO_RSM_SIN_WPS`); si aparecen esas columnas/errores, el PDF fue al comparador equivocado.
 - **Posting:** El segundo archivo TXT sobrescribe al primero en caso de conflicto
 - **Apuestas Pick:** TPL, QTN, QTP y CAD son mutuamente excluyentes por carrera. `validar_pick_conflict()` en `parsers/report.py` detecta >1 pick en la misma carrera.
 - **ALL race_map en comparación presencia:** Cuando el RSM TABLE usa `ALL` para un código (ej. `ALL --- EXA 2000`), el código se agrega a `codigos_con_all` y se excluye del check `solo_en_reporte`. Aplica en San Isidro, La Plata y Palermo oficial.

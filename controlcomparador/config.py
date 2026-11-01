@@ -175,6 +175,22 @@ PATRON_FECHA = re.compile(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b")
 # Patrón para fila Palermo
 PATRON_FILA_PALERMO = re.compile(r"(.+?)\(\s*[\$\s]*([\d.,]+)(?:\.-)?\s*\)\s+(.+)")
 
+# PDF de pozos Palermo (formato nuevo): "APUESTA CARRERA BASE POZO O INC"
+PATRON_ENCABEZADO_POZOS_PALERMO = re.compile(
+    r"APUESTA\s+CARRERA\s+BASE\s+POZO",
+    re.IGNORECASE,
+)
+# Fila de pozos: "Pick Cuatro con POZO MAX 1a $ 2.000 $ 18.000.000"
+PATRON_FILA_POZOS_PALERMO = re.compile(
+    r"^(?P<nombre>.+?)\s+(?P<carrera>\d{1,2})\s*[aªº°]\s+\$\s*(?P<base>[\d.,]+)\s+\$\s*[\d.,]+",
+    re.IGNORECASE,
+)
+# Fecha de reunión en pozos: "REUNIÓN N° 94 - 02/11/ 2026"
+PATRON_FECHA_POZOS_PALERMO = re.compile(
+    r"REUNI\S*N\s*N\S*\s*\d+\s*-\s*(\d{1,2})\s*/\s*(\d{1,2})\s*/\s*(\d{4})",
+    re.IGNORECASE,
+)
+
 # Patrón para línea de apuesta oficial
 PATRON_APUESTAS_A = re.compile(r"APUESTAS?\s+A\s*:?\s+(.+)", re.IGNORECASE)
 

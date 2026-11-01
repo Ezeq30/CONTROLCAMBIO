@@ -1006,7 +1006,9 @@ def imprimir_tablas_palermo(
     imprimir: bool = True,
     compacto: bool = False,
     par: bool = False,
+    solo_listadas: bool = False,
 ) -> BloqueComparacion:
+    """``solo_listadas``: PDF de pozos; lo que no lista no es error (Bases ``-``)."""
     valores_reporte, _ = datos_reporte
     valores_posting = datos_posting[0] if datos_posting else {}
     titulo = "COMPARACION BASES PALERMO vs REPORTE"
@@ -1037,7 +1039,16 @@ def imprimir_tablas_palermo(
             v_bases = ap_bases.get(cod) if cod in ap_bases else None
             v_rep = ap_rep.get(cod) if cod in ap_rep else None
             v_pos = pos_ap.get(cod) if incluir_posting_col and cod in pos_ap else None
-            if incluir_posting_col:
+            if solo_listadas and cod not in ap_bases:
+                estado = (
+                    _estado_apuesta(
+                        v_pos, v_rep, "posting", "reporte",
+                        en1=cod in pos_ap, en2=cod in ap_rep, codigo=cod,
+                    )
+                    if incluir_posting_col
+                    else _ok_estado()
+                )
+            elif incluir_posting_col:
                 estado = _estado_tres_fuentes(
                     v_bases, v_rep, v_pos, "Bases Palermo", codigo=cod,
                     en_pdf=cod in ap_bases, en_rep=cod in ap_rep, en_pos=cod in pos_ap,

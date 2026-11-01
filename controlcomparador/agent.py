@@ -108,6 +108,7 @@ class AgenteComparacion:
             "fecha_usada": fecha_usada,
             "datos_pdf": apuestas_pdf_tabla,
             "datos_reporte": (datos_reporte_tabla, set()),
+            "formato": datos_pdf.get("formato"),
         }
 
     def comparar_palermo_con_oficial(
@@ -141,6 +142,7 @@ class AgenteComparacion:
                 "fecha_usada": fecha_usada,
                 "datos_pdf": apuestas_pdf_tabla,
                 "datos_reporte": (datos_reporte_tabla, set()),
+                "formato": datos_pdf.get("formato"),
             },
             "oficial_vs_reporte": {
                 "coincide": coincide_oficial,

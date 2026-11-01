@@ -159,6 +159,17 @@ def _con_posting(posting, resultado_posting) -> bool:
     return bool(posting and resultado_posting)
 
 
+def _es_pozos_palermo(resultado: dict) -> bool:
+    return resultado.get("formato") == "pozos"
+
+
+def _fuente_posting_palermo(resultado: dict) -> Optional[dict]:
+    """El PDF de pozos solo lista algunas apuestas: el posting se compara contra el reporte."""
+    if _es_pozos_palermo(resultado):
+        return None
+    return resultado["datos_pdf"]
+
+
 def _mostrar_resumenes_posting(
     label_fuente: str,
     resultado_fuente: dict,
@@ -344,12 +355,13 @@ def palermo(
             resultado = _agente.comparar_palermo_con_oficial(bases, reporte, oficial, fecha_objetivo=fecha)
         resultados_pal = resultado["palermo_vs_reporte"]
         resultados_of = resultado["oficial_vs_reporte"]
-        datos_fuente_posting = resultados_pal["datos_pdf"]
+        datos_fuente_posting = _fuente_posting_palermo(resultados_pal)
         bloque_palermo = imprimir_tablas_palermo(
             resultados_pal["datos_pdf"],
             resultados_pal["datos_reporte"],
             resultados_pal.get("fechas_detectadas", []),
             resultados_pal.get("fecha_usada"),
+            solo_listadas=_es_pozos_palermo(resultados_pal),
             datos_posting=datos_posting,
             html_buffer=html_buffer,
             imprimir=not par_posting,
@@ -364,12 +376,13 @@ def palermo(
     else:
         with console.status("[bold blue]Comparando Palermo (bases)...[/bold blue]"):
             resultado = _agente.comparar_palermo(bases, reporte, fecha_objetivo=fecha)
-        datos_fuente_posting = resultado["datos_pdf"]
+        datos_fuente_posting = _fuente_posting_palermo(resultado)
         bloque_palermo = imprimir_tablas_palermo(
             resultado["datos_pdf"],
             resultado["datos_reporte"],
             resultado.get("fechas_detectadas", []),
             resultado.get("fecha_usada"),
+            solo_listadas=_es_pozos_palermo(resultado),
             datos_posting=datos_posting,
             html_buffer=html_buffer,
             imprimir=not par_posting,
@@ -535,12 +548,13 @@ def ejecutar_auto_comparacion(seleccion: str, deteccion: dict) -> None:
             with console.status("[bold blue]Comparando Palermo (completo)...[/bold blue]"):
                 resultado = _agente.comparar_palermo_con_oficial(bases, reporte, oficial_pdf)
             resultados_pal = resultado["palermo_vs_reporte"]
-            datos_fuente_posting = resultados_pal["datos_pdf"]
+            datos_fuente_posting = _fuente_posting_palermo(resultados_pal)
             bloque_palermo = imprimir_tablas_palermo(
                 resultados_pal["datos_pdf"],
                 resultados_pal["datos_reporte"],
                 resultados_pal.get("fechas_detectadas", []),
                 resultados_pal.get("fecha_usada"),
+                solo_listadas=_es_pozos_palermo(resultados_pal),
                 datos_posting=datos_posting_auto,
                 html_buffer=html_buffer,
                 imprimir=not par_posting,
@@ -555,12 +569,13 @@ def ejecutar_auto_comparacion(seleccion: str, deteccion: dict) -> None:
         else:
             with console.status("[bold blue]Comparando Palermo (bases)...[/bold blue]"):
                 resultado = _agente.comparar_palermo(bases, reporte)
-            datos_fuente_posting = resultado["datos_pdf"]
+            datos_fuente_posting = _fuente_posting_palermo(resultado)
             bloque_palermo = imprimir_tablas_palermo(
                 resultado["datos_pdf"],
                 resultado["datos_reporte"],
                 resultado.get("fechas_detectadas", []),
                 resultado.get("fecha_usada"),
+                solo_listadas=_es_pozos_palermo(resultado),
                 datos_posting=datos_posting_auto,
                 html_buffer=html_buffer,
                 imprimir=not par_posting,
@@ -898,12 +913,13 @@ def _menu_palermo_interactivo():
                 if ruta_oficial:
                     resultado = _agente.comparar_palermo_con_oficial(ruta_bases, ruta_reporte, ruta_oficial)
                     resultados_pal = resultado["palermo_vs_reporte"]
-                    datos_fuente_posting = resultados_pal["datos_pdf"]
+                    datos_fuente_posting = _fuente_posting_palermo(resultados_pal)
                     bloque_palermo = imprimir_tablas_palermo(
                         resultados_pal["datos_pdf"],
                         resultados_pal["datos_reporte"],
                         resultados_pal.get("fechas_detectadas", []),
                         resultados_pal.get("fecha_usada"),
+                        solo_listadas=_es_pozos_palermo(resultados_pal),
                         datos_posting=datos_posting_menu,
                         html_buffer=html_buffer,
                         imprimir=not par_posting,
@@ -925,12 +941,13 @@ def _menu_palermo_interactivo():
                         diffs.append(("OFICIAL vs REPORTE", resultado["oficial_vs_reporte"]["diferencias"]))
                 else:
                     resultado = _agente.comparar_palermo(ruta_bases, ruta_reporte)
-                    datos_fuente_posting = resultado["datos_pdf"]
+                    datos_fuente_posting = _fuente_posting_palermo(resultado)
                     bloque_palermo = imprimir_tablas_palermo(
                         resultado["datos_pdf"],
                         resultado["datos_reporte"],
                         resultado.get("fechas_detectadas", []),
                         resultado.get("fecha_usada"),
+                        solo_listadas=_es_pozos_palermo(resultado),
                         datos_posting=datos_posting_menu,
                         html_buffer=html_buffer,
                         imprimir=not par_posting,
