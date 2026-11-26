@@ -14,6 +14,7 @@ from controlcomparador.parsers.pdf import (
 FIXTURE_8250 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8250.pdf"
 FIXTURE_8269 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8269.pdf"
 FIXTURE_SABADO_17 = Path(__file__).parent / "fixtures" / "programa_oficial_si_sabado_17.pdf"
+FIXTURE_8404 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8404.pdf"
 
 
 def _grilla(n: int) -> list[str]:
@@ -77,6 +78,16 @@ class TestCaballosPagina:
             _chaquetillas(list(range(1, 9))),
         ]
         assert _caballos_bloque_programa_oficial(lineas) == 9
+
+    def test_stud_con_numero_no_suma_dorsal_falso(self):
+        """'STUD 13HK' no es dorsal 13 (C4 del PDF 8404: contaba 13 en vez de 12)."""
+        lineas = [
+            *_grilla(12),
+            "STUD 13HK (LP)Debuta 11 ESPIONAJE PEREYRA WILLIAM",
+            "SUPLENTES",
+            _chaquetillas(list(range(1, 13))),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 12
 
     def test_chaquetillas_gana_si_grilla_pierde_dorsales(self):
         """pypdf pega dorsales a otros tokens: la grilla no los ve, CHAQUETILLAS sí."""
@@ -161,4 +172,16 @@ class TestPdfSabado17:
             9: 11, 10: 8, 11: 8, 12: 8, 13: 8, 14: 10, 15: 16,
         }
         datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_SABADO_17))
+        assert {n: d["caballos"] for n, d in datos.items()} == esperado
+
+
+@pytest.mark.skipif(not FIXTURE_8404.exists(), reason="fixture PDF 8404 ausente")
+class TestPdf8404:
+    def test_mapa_caballos(self):
+        """Bug: C4=13 por 'STUD 13HK' tomado como dorsal (son 12)."""
+        esperado = {
+            1: 12, 2: 6, 3: 7, 4: 12, 5: 6, 6: 10, 7: 10,
+            8: 8, 9: 7, 10: 11, 11: 6, 12: 8, 13: 10, 14: 16,
+        }
+        datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_8404))
         assert {n: d["caballos"] for n, d in datos.items()} == esperado

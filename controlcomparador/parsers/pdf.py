@@ -205,8 +205,9 @@ def _extraer_bloque_apuestas_reporte(race_lines: list[str]) -> list[str]:
     return out
 
 
+# Espacio obligatorio tras el dorsal: evita falsos como "STUD 13HK" (C4 del PDF 8404).
 _PATRON_DORSAL_GRILLA = re.compile(
-    r"(?:Debuta|\d[A-Z]{2,4}|\)|\s|^)\s?(0[1-9]|1\d|2[0-4])\s?[A-Z(ÁÉÍÓÚÑ']"
+    r"(?:Debuta|\d[A-Z]{2,4}|\)|\s|^)\s?(0[1-9]|1\d|2[0-4])\s+[A-Z(ÁÉÍÓÚÑ']"
 )
 # Dorsal en CHAQUETILLAS: "- 05 - colores" (la edad de la grilla es "- 5 -", un dígito).
 _PATRON_DORSAL_CHAQUETILLA = re.compile(r"-\s*(\d{2})\s*-")
