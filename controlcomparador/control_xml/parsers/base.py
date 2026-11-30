@@ -40,13 +40,55 @@ def _contar_starters(race: ET.Element) -> int:
     return len(starters.findall("Starter"))
 
 
+def _entero_nodo(starter: ET.Element, tag: str) -> int | None:
+    nodo = starter.find(tag)
+    if nodo is None:
+        return None
+    texto = (nodo.text or "").strip()
+    if texto.isdigit():
+        return int(texto)
+    return None
+
+
+def _numeros_programa(race: ET.Element) -> list[int]:
+    """ProgramNumber de cada starter; si falta, PostPosition."""
+    starters = race.find("Starters")
+    if starters is None:
+        return []
+    nums: list[int] = []
+    for starter in starters.findall("Starter"):
+        num = _entero_nodo(starter, "ProgramNumber")
+        if num is None:
+            num = _entero_nodo(starter, "PostPosition")
+        if num is not None:
+            nums.append(num)
+    return nums
+
+
+def _dorsales_faltantes(nums: list[int]) -> list[int]:
+    """Huecos en 1..max(nums). Lista vacía si no hay números."""
+    if not nums:
+        return []
+    presentes = set(nums)
+    return [n for n in range(1, max(presentes) + 1) if n not in presentes]
+
+
+def _formato_faltantes(faltan: list[int]) -> str:
+    return ", ".join(str(n) for n in faltan)
+
+
 def extraer_resultado(root: ET.Element) -> ResultadoControlXml:
     hipodromo = (root.get("track") or "").strip() or "Desconocido"
     fecha = _formatear_fecha(root.get("date") or "")
     carreras: list[tuple[int, int]] = []
+    avisos: list[str] = []
     races = root.find("Races")
     if races is not None:
         for race in races.findall("Race"):
-            carreras.append((_numero_carrera(race), _contar_starters(race)))
+            nro = _numero_carrera(race)
+            carreras.append((nro, _contar_starters(race)))
+            faltan = _dorsales_faltantes(_numeros_programa(race))
+            if faltan:
+                avisos.append(f"Carrera {nro}: faltan dorsales {_formato_faltantes(faltan)}")
     carreras.sort(key=lambda x: x[0])
-    return ResultadoControlXml(hipodromo=hipodromo, fecha=fecha, carreras=carreras)
+    return ResultadoControlXml(hipodromo=hipodromo, fecha=fecha, carreras=carreras, avisos=avisos)

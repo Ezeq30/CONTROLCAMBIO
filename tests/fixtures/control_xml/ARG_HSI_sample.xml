@@ -4,16 +4,26 @@
     <Race raceNumber="1">
       <RaceNumber>1</RaceNumber>
       <Starters>
-        <Starter name="CABALLO A" retired="false"/>
-        <Starter name="CABALLO B" retired="false"/>
-        <Starter name="CABALLO C" retired="true"/>
+        <Starter name="CABALLO A" retired="false">
+          <ProgramNumber>1</ProgramNumber>
+        </Starter>
+        <Starter name="CABALLO B" retired="false">
+          <ProgramNumber>2</ProgramNumber>
+        </Starter>
+        <Starter name="CABALLO C" retired="true">
+          <ProgramNumber>4</ProgramNumber>
+        </Starter>
       </Starters>
     </Race>
     <Race raceNumber="2">
       <RaceNumber>2</RaceNumber>
       <Starters>
-        <Starter name="CABALLO D" retired="false"/>
-        <Starter name="CABALLO E" retired="false"/>
+        <Starter name="CABALLO D" retired="false">
+          <ProgramNumber>1</ProgramNumber>
+        </Starter>
+        <Starter name="CABALLO E" retired="false">
+          <ProgramNumber>2</ProgramNumber>
+        </Starter>
       </Starters>
     </Race>
   </Races>

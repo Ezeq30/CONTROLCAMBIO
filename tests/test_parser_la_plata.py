@@ -13,6 +13,7 @@ def test_parser_la_plata_fixture():
     assert resultado.hipodromo == "Hipodromo de La Plata"
     assert resultado.fecha == "05/07/2026"
     assert resultado.carreras == [(1, 4), (2, 2)]
+    assert resultado.avisos == []
 
 
 def test_parser_la_plata_archivo_real_si_existe():

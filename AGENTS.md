@@ -134,6 +134,7 @@ pyinstaller ControlComparador.spec
 - **ALL race_map en comparación presencia:** Cuando el RSM TABLE usa `ALL` para un código (ej. `ALL --- EXA 2000`), el código se agrega a `codigos_con_all` y se excluye del check `solo_en_reporte`. Aplica en San Isidro, La Plata y Palermo oficial.
 - **Resumen de bases únicas (tela oficial):** `_mostrar_resumen_bases_unicas()` en `ui/tables.py` muestra en rojo las apuestas que tienen exactamente un solo valor base en todas las carreras (ej. "EXA: todas son de 2000"). Excluye GAN/SEG/TER (presencia).
 - **Secuencias de pases:** Las apuestas pick (TPL=3p, QTN=4p, QTP=5p, CAD=6p) se validan por secuencias. Cada 1er.Pase inicia una secuencia que debe completarse con los pases siguientes (2do, 3er, etc.). Se considera COMPLETA si aparecen todos los pases esperados consecutivamente, INCOMPLETA si faltan algunos.
+- **Control XML (HSI/LP):** caballos = cantidad de `<Starter>` (no cambia). Además avisa huecos de `ProgramNumber` (si falta, `PostPosition`) en `1..max` (ej. C13 con 1–7,9–13 → `faltan dorsales 8`). UI: columna Observación + panel AVISOS (v2.0.71).
 
 ### Comparadores
 
