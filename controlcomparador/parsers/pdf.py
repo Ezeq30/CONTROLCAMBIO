@@ -217,28 +217,21 @@ _PATRON_SM_CABALLO = re.compile(r"s/m\s*([A-ZÁÉÍÓÚÑ(])", re.IGNORECASE)
 _PATRON_SM_CHAQUETILLA = re.compile(r"-\s*s/m\s*-", re.IGNORECASE)
 
 
-def _es_encabezado_tabla_caballos(linea: str) -> bool:
-    """Encabezado de grilla/suplentes: 'STUD 4 ÚLTIMAS CABALLO …' (no filas de caballos)."""
-    su = linea.strip().upper().replace("Ú", "U")
-    return su.startswith("STUD 4") and "CABALLO" in su
+def _contar_sm_caballos(lineas: list[str], texto_chaq: str) -> int:
+    """Cuenta caballos en formato s/m (titulares + suplentes de la 2ª hoja/tabla).
 
-
-def _contar_sm_titulares(lineas: list[str]) -> int:
-    """Cuenta titulares con s/m en la grilla (antes de 2ª tabla STUD/CABALLO o SUPLENTES)."""
-    visto_encabezado = False
+    Preferencia: entradas "- s/m -" en CHAQUETILLAS (incluye silks de suplentes).
+    Si no hay, cuenta "s/m"+nombre en la grilla hasta CHAQUETILLAS (sin cortar
+    en el 2º encabezado STUD 4 / suplentes).
+    """
+    n_chaq = len(_PATRON_SM_CHAQUETILLA.findall(texto_chaq))
+    if n_chaq:
+        return n_chaq
     total = 0
     for linea in lineas:
         s = linea.strip()
-        su = s.upper()
-        if "CHAQUETILLAS" in su:
+        if "CHAQUETILLAS" in s.upper():
             break
-        if su == "SUPLENTES":
-            break
-        if _es_encabezado_tabla_caballos(s):
-            if visto_encabezado:
-                break
-            visto_encabezado = True
-            continue
         total += len(_PATRON_SM_CABALLO.findall(s))
     return total
 
@@ -292,10 +285,10 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
     grilla que siguen a su máximo (sin suplentes).
 
     Alternativa (clásicos G1): si CHAQUETILLAS no trae dorsales NN pero sí
-    "- s/m -", se cuenta la cantidad de titulares con "s/m" + nombre en la
-    grilla (antes de la 2ª tabla de suplentes). Así cubre ambos formatos.
+    "- s/m -", se cuenta cada "- s/m -" (titulares + suplentes de la 2ª hoja).
+    Ambos formatos conviven.
 
-    Devuelve el dorsal máximo de los titulares, o el conteo s/m si aplica.
+    Devuelve el dorsal máximo de los titulares (NN), o el conteo s/m si aplica.
     """
     grilla: set[int] = set()
     suplentes: set[int] = set()
@@ -341,11 +334,11 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
             siguiente += 1
         return max(titulares) if titulares else None
 
-    # Sin dorsales NN: clásicos con s/m (o grilla numérica pura).
+    # Sin dorsales NN: clásicos con s/m (incluye suplentes) o grilla numérica pura.
     if _PATRON_SM_CHAQUETILLA.search(texto_chaq) or any(
         _PATRON_SM_CABALLO.search(l) for l in lineas
     ):
-        n_sm = _contar_sm_titulares(lineas)
+        n_sm = _contar_sm_caballos(lineas, texto_chaq)
         if n_sm:
             return n_sm
 

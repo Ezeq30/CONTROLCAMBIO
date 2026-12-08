@@ -151,8 +151,8 @@ class TestCaballosPagina:
     def test_pagina_sin_caballos(self):
         assert _caballos_bloque_programa_oficial(["APUESTAS", "Exacta $2.000"]) is None
 
-    def test_sm_titulares_ignora_tramo_20_y_suplentes(self):
-        """Clásico G1: s/m + stud TRAMO 20 no debe contar como dorsal 20."""
+    def test_sm_incluye_suplentes_e_ignora_tramo_20(self):
+        """Clásico G1: s/m cuenta titulares+suplentes; TRAMO 20 no es dorsal 20."""
         lineas = [
             "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
             *_grilla_sm(20, stud_tramo20_en=19),
@@ -163,9 +163,9 @@ class TestCaballosPagina:
             "SUPLENTES",
             _chaquetillas_sm(23),
         ]
-        assert _caballos_bloque_programa_oficial(lineas) == 20
+        assert _caballos_bloque_programa_oficial(lineas) == 23
 
-    def test_sm_titulares_18_no_sube_por_tramo_20(self):
+    def test_sm_18_titulares_mas_suplente_no_sube_por_tramo_20(self):
         lineas = [
             "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
             *_grilla_sm(18, stud_tramo20_en=12),
@@ -174,7 +174,7 @@ class TestCaballosPagina:
             "SUPLENTES",
             _chaquetillas_sm(19),
         ]
-        assert _caballos_bloque_programa_oficial(lineas) == 18
+        assert _caballos_bloque_programa_oficial(lineas) == 19
 
     def test_sm_no_rompe_conteo_numerico(self):
         """Con dorsales NN en CHAQUETILLAS sigue valiendo el máximo numérico."""
@@ -189,8 +189,8 @@ class TestCaballosPagina:
 @pytest.mark.skipif(not FIXTURE_113.exists(), reason="fixture PDF reunión 113 ausente")
 class TestPdfReunion113:
     def test_mapa_caballos_clasicos_sm(self):
-        """Bug: C12/C14 daban 20 por 'TRAMO 20 (SDE)'; C9=20 solo por casualidad."""
-        esperado_parcial = {9: 20, 12: 22, 14: 18}
+        """s/m incluye 2ª hoja de suplentes; TRAMO 20 no infla el conteo."""
+        esperado_parcial = {9: 23, 12: 24, 14: 21}
         datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_113))
         for n, cab in esperado_parcial.items():
             assert datos[n]["caballos"] == cab, f"C{n}: {datos[n]['caballos']} != {cab}"
