@@ -114,7 +114,7 @@ pyinstaller ControlComparador.spec
 ### Reglas de negocio importantes
 
 - **Programa San Isidro:** solo REPORTE PROGRAMA OFICIAL — `APUESTAS` multilínea y pases `1° Pase`. Solo `1er`/`1°` Pase con `$` cuenta como pick base; 2do–6to/`2°`–`6°` y último son secuencia.
-- **Caballos San Isidro:** con dorsales `NN` en CHAQUETILLAS = dorsal máximo, **sin** suplentes. Si CHAQUETILLAS/grilla usan `s/m` (clásicos G1), se cuenta cada `- s/m -` (titulares + suplentes de la 2ª hoja). Ambos formatos conviven (v2.0.72). El stud `TRAMO 20 (SDE)` no cuenta como dorsal 20.
+- **Caballos San Isidro:** con dorsales `NN` en CHAQUETILLAS = dorsal máximo, **sin** suplentes. Si la grilla usa `s/m` (clásicos G1), se cuenta cada `s/m`+nombre hasta la palabra `SUPLENTES` (la 2ª hoja puede seguir titulares; lo que está bajo SUPLENTES no suma). Ambos formatos conviven (v2.0.72). El stud `TRAMO 20 (SDE)` no cuenta como dorsal 20.
 - **La Plata:** CUATERNA = QTN, CUATRIFECTA = CUA (al revés que otros hipódromos)
 - **La Plata — tabla planilla vs reporte:** igual que el comparador, la columna Rep. lee montos de `bases` (RSM TABLE); la presencia en reporte usa `apuestas` (AVAILABLE POOLS). La tabla posting (derecha) ya usaba `bases`; la izquierda quedó alineada en v2.0.64.
 - **La Plata — header planilla:** el bloque PROGRAMA DE APUESTAS acepta cabecera `MAN` o `M` + `CAR` (algunos XLS traen solo `M`).

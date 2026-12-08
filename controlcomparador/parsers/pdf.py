@@ -217,20 +217,17 @@ _PATRON_SM_CABALLO = re.compile(r"s/m\s*([A-ZÁÉÍÓÚÑ(])", re.IGNORECASE)
 _PATRON_SM_CHAQUETILLA = re.compile(r"-\s*s/m\s*-", re.IGNORECASE)
 
 
-def _contar_sm_caballos(lineas: list[str], texto_chaq: str) -> int:
-    """Cuenta caballos en formato s/m (titulares + suplentes de la 2ª hoja/tabla).
+def _contar_sm_caballos(lineas: list[str]) -> int:
+    """Cuenta caballos en formato s/m hasta la palabra SUPLENTES.
 
-    Preferencia: entradas "- s/m -" en CHAQUETILLAS (incluye silks de suplentes).
-    Si no hay, cuenta "s/m"+nombre en la grilla hasta CHAQUETILLAS (sin cortar
-    en el 2º encabezado STUD 4 / suplentes).
+    La 2ª hoja puede seguir con titulares (otro encabezado STUD 4); eso cuenta.
+    Al aparecer SUPLENTES (o CHAQUETILLAS) termina el conteo — los suplentes no.
     """
-    n_chaq = len(_PATRON_SM_CHAQUETILLA.findall(texto_chaq))
-    if n_chaq:
-        return n_chaq
     total = 0
     for linea in lineas:
         s = linea.strip()
-        if "CHAQUETILLAS" in s.upper():
+        su = s.upper()
+        if su == "SUPLENTES" or "CHAQUETILLAS" in su:
             break
         total += len(_PATRON_SM_CABALLO.findall(s))
     return total
@@ -284,9 +281,9 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
     CHAQUETILLAS quedó cortada, se completa con los dorsales consecutivos de la
     grilla que siguen a su máximo (sin suplentes).
 
-    Alternativa (clásicos G1): si CHAQUETILLAS no trae dorsales NN pero sí
-    "- s/m -", se cuenta cada "- s/m -" (titulares + suplentes de la 2ª hoja).
-    Ambos formatos conviven.
+    Alternativa (clásicos G1): si no hay dorsales NN pero sí s/m, se cuenta
+    cada "s/m"+nombre en la grilla hasta la palabra SUPLENTES (la 2ª hoja puede
+    seguir con titulares; los suplentes no suman). Ambos formatos conviven.
 
     Devuelve el dorsal máximo de los titulares (NN), o el conteo s/m si aplica.
     """
@@ -334,11 +331,11 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
             siguiente += 1
         return max(titulares) if titulares else None
 
-    # Sin dorsales NN: clásicos con s/m (incluye suplentes) o grilla numérica pura.
+    # Sin dorsales NN: clásicos con s/m (hasta SUPLENTES) o grilla numérica pura.
     if _PATRON_SM_CHAQUETILLA.search(texto_chaq) or any(
         _PATRON_SM_CABALLO.search(l) for l in lineas
     ):
-        n_sm = _contar_sm_caballos(lineas, texto_chaq)
+        n_sm = _contar_sm_caballos(lineas)
         if n_sm:
             return n_sm
 

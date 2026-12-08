@@ -151,28 +151,30 @@ class TestCaballosPagina:
     def test_pagina_sin_caballos(self):
         assert _caballos_bloque_programa_oficial(["APUESTAS", "Exacta $2.000"]) is None
 
-    def test_sm_incluye_suplentes_e_ignora_tramo_20(self):
-        """Clásico G1: s/m cuenta titulares+suplentes; TRAMO 20 no es dorsal 20."""
+    def test_sm_segunda_hoja_hasta_suplentes_ignora_tramo_20(self):
+        """2ª hoja sigue titulares; corta en SUPLENTES; TRAMO 20 no es dorsal 20."""
         lineas = [
             "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
             *_grilla_sm(20, stud_tramo20_en=19),
             "STUD 4 ÚLTIMAS CABALLO RAT JOCKEY ENTRENADOR",
-            "FLO-MA LO (SR) 1SI s/mSUPLENTE1 JOCKEY",
-            "MACONDO (AR) 1SI s/mSUPLENTE2 JOCKEY",
-            "CHAJARI (GG) 1SI s/mSUPLENTE3 JOCKEY",
+            "FLO-MA LO (SR) 1SI s/mEL RIEL JOCKEY",
+            "MACONDO (AR) 1SI s/mFOX EMBRUJADO JOCKEY",
+            "CHAJARI (GG) 1SI s/mLE CORNETTE JOCKEY",
             "SUPLENTES",
-            _chaquetillas_sm(23),
+            "STUD S 1SI s/mNO_CUENTA JOCKEY",
+            _chaquetillas_sm(30),
         ]
         assert _caballos_bloque_programa_oficial(lineas) == 23
 
-    def test_sm_18_titulares_mas_suplente_no_sube_por_tramo_20(self):
+    def test_sm_corta_en_suplentes_no_sube_por_tramo_20(self):
         lineas = [
             "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
             *_grilla_sm(18, stud_tramo20_en=12),
             "STUD 4 ÚLTIMAS CABALLO RAT JOCKEY ENTRENADOR",
-            "STUD S 1SI s/mSUPLENTE1 JOCKEY",
+            "STUD S 1SI s/mCONTINUA JOCKEY",
             "SUPLENTES",
-            _chaquetillas_sm(19),
+            "STUD S 1SI s/mSUPLENTE_NO JOCKEY",
+            _chaquetillas_sm(25),
         ]
         assert _caballos_bloque_programa_oficial(lineas) == 19
 
@@ -189,7 +191,7 @@ class TestCaballosPagina:
 @pytest.mark.skipif(not FIXTURE_113.exists(), reason="fixture PDF reunión 113 ausente")
 class TestPdfReunion113:
     def test_mapa_caballos_clasicos_sm(self):
-        """s/m incluye 2ª hoja de suplentes; TRAMO 20 no infla el conteo."""
+        """s/m: 2ª hoja de titulares hasta SUPLENTES; TRAMO 20 no infla."""
         esperado_parcial = {9: 23, 12: 24, 14: 21}
         datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_113))
         for n, cab in esperado_parcial.items():
