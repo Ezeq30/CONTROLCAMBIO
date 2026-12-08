@@ -1,4 +1,4 @@
 # -*- coding: utf-8 -*-
 
-__version__ = "2.0.71"
+__version__ = "2.0.72"
 __app_name__ = "ControlComparador"

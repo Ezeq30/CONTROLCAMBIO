@@ -206,11 +206,41 @@ def _extraer_bloque_apuestas_reporte(race_lines: list[str]) -> list[str]:
 
 
 # Espacio obligatorio tras el dorsal: evita falsos como "STUD 13HK" (C4 del PDF 8404).
+# Tras el dorsal exige letra (nombre), no "(" — evita "TRAMO 20 (SDE)" como dorsal 20.
 _PATRON_DORSAL_GRILLA = re.compile(
-    r"(?:Debuta|\d[A-Z]{2,4}|\)|\s|^)\s?(0[1-9]|1\d|2[0-4])\s+[A-Z(ÁÉÍÓÚÑ']"
+    r"(?:Debuta|\d[A-Z]{2,4}|\)|\s|^)\s?(0[1-9]|1\d|2[0-4])\s+[A-ZÁÉÍÓÚÑ']"
 )
 # Dorsal en CHAQUETILLAS: "- 05 - colores" (la edad de la grilla es "- 5 -", un dígito).
 _PATRON_DORSAL_CHAQUETILLA = re.compile(r"-\s*(\d{2})\s*-")
+# Clásicos G1: sin dorsal numérico; grilla/CHAQUETILLAS usan "s/m" + nombre.
+_PATRON_SM_CABALLO = re.compile(r"s/m\s*([A-ZÁÉÍÓÚÑ(])", re.IGNORECASE)
+_PATRON_SM_CHAQUETILLA = re.compile(r"-\s*s/m\s*-", re.IGNORECASE)
+
+
+def _es_encabezado_tabla_caballos(linea: str) -> bool:
+    """Encabezado de grilla/suplentes: 'STUD 4 ÚLTIMAS CABALLO …' (no filas de caballos)."""
+    su = linea.strip().upper().replace("Ú", "U")
+    return su.startswith("STUD 4") and "CABALLO" in su
+
+
+def _contar_sm_titulares(lineas: list[str]) -> int:
+    """Cuenta titulares con s/m en la grilla (antes de 2ª tabla STUD/CABALLO o SUPLENTES)."""
+    visto_encabezado = False
+    total = 0
+    for linea in lineas:
+        s = linea.strip()
+        su = s.upper()
+        if "CHAQUETILLAS" in su:
+            break
+        if su == "SUPLENTES":
+            break
+        if _es_encabezado_tabla_caballos(s):
+            if visto_encabezado:
+                break
+            visto_encabezado = True
+            continue
+        total += len(_PATRON_SM_CABALLO.findall(s))
+    return total
 
 
 def _es_fin_chaquetillas(linea: str) -> bool:
@@ -260,7 +290,12 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
     en la grilla de titulares. Sin CHAQUETILLAS se usa la grilla. Si
     CHAQUETILLAS quedó cortada, se completa con los dorsales consecutivos de la
     grilla que siguen a su máximo (sin suplentes).
-    Devuelve el dorsal máximo de los titulares.
+
+    Alternativa (clásicos G1): si CHAQUETILLAS no trae dorsales NN pero sí
+    "- s/m -", se cuenta la cantidad de titulares con "s/m" + nombre en la
+    grilla (antes de la 2ª tabla de suplentes). Así cubre ambos formatos.
+
+    Devuelve el dorsal máximo de los titulares, o el conteo s/m si aplica.
     """
     grilla: set[int] = set()
     suplentes: set[int] = set()
@@ -289,9 +324,10 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
             if 1 <= num <= 24:
                 destino.add(num)
 
+    texto_chaq = " ".join(texto_chaquetillas)
     chaquetillas = {
         int(m.group(1))
-        for m in _PATRON_DORSAL_CHAQUETILLA.finditer(" ".join(texto_chaquetillas))
+        for m in _PATRON_DORSAL_CHAQUETILLA.finditer(texto_chaq)
         if 1 <= int(m.group(1)) <= 24
     }
     if chaquetillas:
@@ -303,9 +339,17 @@ def _caballos_bloque_programa_oficial(lineas: list[str]) -> int | None:
         while siguiente in grilla and siguiente not in suplentes:
             titulares.add(siguiente)
             siguiente += 1
-    else:
-        titulares = grilla
-    return max(titulares) if titulares else None
+        return max(titulares) if titulares else None
+
+    # Sin dorsales NN: clásicos con s/m (o grilla numérica pura).
+    if _PATRON_SM_CHAQUETILLA.search(texto_chaq) or any(
+        _PATRON_SM_CABALLO.search(l) for l in lineas
+    ):
+        n_sm = _contar_sm_titulares(lineas)
+        if n_sm:
+            return n_sm
+
+    return max(grilla) if grilla else None
 
 
 def _obtener_apuestas_tela_reporte_oficial(ruta_pdf: str | Path) -> list[list]:

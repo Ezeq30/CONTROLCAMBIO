@@ -15,6 +15,7 @@ FIXTURE_8250 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8250.pd
 FIXTURE_8269 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8269.pdf"
 FIXTURE_SABADO_17 = Path(__file__).parent / "fixtures" / "programa_oficial_si_sabado_17.pdf"
 FIXTURE_8404 = Path(__file__).parent / "fixtures" / "programa_oficial_si_8404.pdf"
+FIXTURE_113 = Path(__file__).parent / "fixtures" / "programa_oficial_si_reunion_113.pdf"
 
 
 def _grilla(n: int) -> list[str]:
@@ -24,8 +25,26 @@ def _grilla(n: int) -> list[str]:
     ]
 
 
+def _grilla_sm(n: int, *, stud_tramo20_en: int | None = None) -> list[str]:
+    """Grilla de clásico G1: s/m en lugar de dorsal numérico."""
+    out = []
+    for i in range(1, n + 1):
+        if stud_tramo20_en == i:
+            stud = "TRAMO 20 (SDE)"
+        else:
+            stud = f"STUD X{i} (AR)"
+        out.append(
+            f"{stud} 1SI-2SI-3SI s/mCABALLO{i} JOCKEY{i} ENTRENADOR{i} Z - 5 - PADRE - MADRE"
+        )
+    return out
+
+
 def _chaquetillas(nums: list[int]) -> str:
     return "CHAQUETILLAS: " + " ".join(f"- {n:02d} - azul,g.bca." for n in nums)
+
+
+def _chaquetillas_sm(n: int) -> str:
+    return "CHAQUETILLAS: " + " ".join("- s/m - azul,g.bca." for _ in range(n))
 
 
 class TestCaballosPagina:
@@ -131,6 +150,50 @@ class TestCaballosPagina:
 
     def test_pagina_sin_caballos(self):
         assert _caballos_bloque_programa_oficial(["APUESTAS", "Exacta $2.000"]) is None
+
+    def test_sm_titulares_ignora_tramo_20_y_suplentes(self):
+        """Clásico G1: s/m + stud TRAMO 20 no debe contar como dorsal 20."""
+        lineas = [
+            "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
+            *_grilla_sm(20, stud_tramo20_en=19),
+            "STUD 4 ÚLTIMAS CABALLO RAT JOCKEY ENTRENADOR",
+            "FLO-MA LO (SR) 1SI s/mSUPLENTE1 JOCKEY",
+            "MACONDO (AR) 1SI s/mSUPLENTE2 JOCKEY",
+            "CHAJARI (GG) 1SI s/mSUPLENTE3 JOCKEY",
+            "SUPLENTES",
+            _chaquetillas_sm(23),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 20
+
+    def test_sm_titulares_18_no_sube_por_tramo_20(self):
+        lineas = [
+            "STUD 4 ÚLTIMAS CABALLO JOCKEY ENTRENADOR",
+            *_grilla_sm(18, stud_tramo20_en=12),
+            "STUD 4 ÚLTIMAS CABALLO RAT JOCKEY ENTRENADOR",
+            "STUD S 1SI s/mSUPLENTE1 JOCKEY",
+            "SUPLENTES",
+            _chaquetillas_sm(19),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 18
+
+    def test_sm_no_rompe_conteo_numerico(self):
+        """Con dorsales NN en CHAQUETILLAS sigue valiendo el máximo numérico."""
+        lineas = [
+            *_grilla(10),
+            "SUPLENTES",
+            _chaquetillas(list(range(1, 11))),
+        ]
+        assert _caballos_bloque_programa_oficial(lineas) == 10
+
+
+@pytest.mark.skipif(not FIXTURE_113.exists(), reason="fixture PDF reunión 113 ausente")
+class TestPdfReunion113:
+    def test_mapa_caballos_clasicos_sm(self):
+        """Bug: C12/C14 daban 20 por 'TRAMO 20 (SDE)'; C9=20 solo por casualidad."""
+        esperado_parcial = {9: 20, 12: 22, 14: 18}
+        datos = normalizar_desde_lista_apuestas(obtener_apuestas_por_carrera(FIXTURE_113))
+        for n, cab in esperado_parcial.items():
+            assert datos[n]["caballos"] == cab, f"C{n}: {datos[n]['caballos']} != {cab}"
 
 
 @pytest.mark.skipif(not FIXTURE_8250.exists(), reason="fixture PDF 8250 ausente")
